@@ -1,4 +1,5 @@
 import { PayPalScriptProvider } from '@paypal/react-paypal-js'
+import { Analytics } from '@vercel/analytics/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import 'react-medium-image-zoom/dist/styles.css'
 import './App.css'
@@ -19,7 +20,8 @@ import { useCart } from './hooks/useCart'
 import { useProducts } from './hooks/useProducts'
 import { useUIState } from './hooks/useUIState'
 import { filterProductsByCategory } from './utils/category'
-import WebCheckoutModal from './components/WebCheckoutModal'
+import { buildSlugMap, productPath, slugFromPath } from './utils/slug'
+import WebCheckoutModal from './components/WebCheckoutModal' 
 const INITIAL_PRODUCT_LIMIT = 8
 
 export default function StreetwearStore() {
@@ -70,10 +72,108 @@ export default function StreetwearStore() {
     closeCart,
   } = useCart()
 
+  const [flyingItems, setFlyingItems] = useState([])
+
+  const handleAddToCart = (product, event) => {
+    addToCart(product)
+
+    let startX = window.innerWidth / 2
+    let startY = window.innerHeight / 2
+
+    if (event && typeof event.clientX === 'number') {
+      startX = event.clientX
+      startY = event.clientY
+    } else {
+      const activeBtn = document.activeElement
+      if (activeBtn) {
+        const rect = activeBtn.getBoundingClientRect()
+        startX = rect.left + rect.width / 2
+        startY = rect.top + rect.height / 2
+      }
+    }
+
+    const cartBtn = document.getElementById('navbar-cart-btn')
+    if (cartBtn) {
+      const rect = cartBtn.getBoundingClientRect()
+      const endX = rect.left + rect.width / 2
+      const endY = rect.top + rect.height / 2
+
+      const id = Date.now() + Math.random().toString(36).substr(2, 9)
+      const newItem = { id, imageUrl: product.image, startX, startY, endX, endY }
+      setFlyingItems((prev) => [...prev, newItem])
+
+      setTimeout(() => {
+        setFlyingItems((prev) => prev.filter((item) => item.id !== id))
+        openCart()
+      }, 800)
+    } else {
+      openCart()
+    }
+  }
+
   const selectedProduct = useMemo(
     () => products.find((product) => product.id === selectedProductId) || null,
     [products, selectedProductId],
   )
+
+  // Every product has its own shareable URL: /product/<slug>
+  const slugById = useMemo(() => buildSlugMap(products), [products])
+  const selectedIdRef = useRef(null)
+  useEffect(() => {
+    selectedIdRef.current = selectedProductId
+  }, [selectedProductId])
+
+  const openProduct = (productId) => {
+    setSelectedProductId(productId)
+    setZoomedImage(null)
+    handleViewProduct(productId)
+    const slug = slugById[productId]
+    if (slug && window.location.pathname !== productPath(slug)) {
+      window.history.pushState({}, '', productPath(slug))
+    }
+  }
+
+  // closes the product popup and takes /product/<slug> out of the address bar
+  const closeProduct = () => {
+    setSelectedProductId(null)
+    setZoomedImage(null)
+    if (slugFromPath(window.location.pathname)) {
+      window.history.pushState({}, '', '/')
+    }
+  }
+
+  // open the product named in the URL: direct link, reload, back/forward
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const slug = slugFromPath(window.location.pathname)
+      if (!slug) {
+        setSelectedProductId(null)
+        return
+      }
+      if (products.length === 0) return
+      const productId = Object.keys(slugById).find((id) => slugById[id] === slug)
+      if (!productId) {
+        window.history.replaceState({}, '', '/')
+        setSelectedProductId(null)
+        return
+      }
+      if (selectedIdRef.current !== productId) {
+        setSelectedProductId(productId)
+        setZoomedImage(null)
+        handleViewProduct(productId)
+      }
+    }
+    syncFromUrl()
+    window.addEventListener('popstate', syncFromUrl)
+    return () => window.removeEventListener('popstate', syncFromUrl)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slugById])
+
+  useEffect(() => {
+    document.title = selectedProduct
+      ? `${selectedProduct.name} | MJBOSCO`
+      : 'MJBOSCO | Authentic Vintage Streetwear, Surf & Band Tees'
+  }, [selectedProduct])
 
   const filteredProducts = useMemo(
     () => {
@@ -132,8 +232,7 @@ export default function StreetwearStore() {
 
   const handleLogoClick = () => {
     clearActiveTimeout()
-    setSelectedProductId(null)
-    setZoomedImage(null)
+    closeProduct()
     setSortBy('latest')
     setCategoryFilter('All')
     setSearchQuery('')
@@ -154,8 +253,7 @@ export default function StreetwearStore() {
 
   const handleCategoryClick = async (item) => {
     clearActiveTimeout()
-    setSelectedProductId(null)
-    setZoomedImage(null)
+    closeProduct()
     setVisibleProductCount(INITIAL_PRODUCT_LIMIT)
 
     // Langsung arahkan scroll ke bagian produk instan tanpa menunggu loading selesai
@@ -194,7 +292,11 @@ export default function StreetwearStore() {
       return;
     }
     try {
-      const response = await fetch(`/api/get-orders?email=${currentUser.email}`);
+      const response = await fetch(`/api/get-orders`, {
+        headers: {
+          ...(currentUser.token ? { 'Authorization': `Bearer ${currentUser.token}` } : {})
+        }
+      });
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.message || 'Failed to fetch orders.');
@@ -237,7 +339,10 @@ export default function StreetwearStore() {
       // Tembak data ke jalur API Serverless (Vercel) yang aman
       const response = await fetch('/api/place-order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          ...(currentUser.token ? { 'Authorization': `Bearer ${currentUser.token}` } : {})
+        },
         body: JSON.stringify(orderPayload),
       })
 
@@ -290,16 +395,9 @@ export default function StreetwearStore() {
         sortBy={sortBy}
         onSortChange={handleSortChange}
         onLike={handleLike}
-        onAddToCart={addToCart}
-        onSelectProduct={(productId) => {
-          setSelectedProductId(productId)
-          setZoomedImage(null)
-          handleViewProduct(productId)
-        }}
-        onCloseProduct={() => {
-          setSelectedProductId(null)
-          setZoomedImage(null)
-        }}
+        onAddToCart={handleAddToCart}
+        onSelectProduct={openProduct}
+        onCloseProduct={closeProduct}
         onThumbnailClick={setZoomedImage}
         onLoadMore={() => setVisibleProductCount((count) => count + INITIAL_PRODUCT_LIMIT)}
       />
@@ -354,6 +452,24 @@ export default function StreetwearStore() {
         onClearWishlist={clearWishlist}
         onClose={closeMyOrder}
       />
+      {flyingItems.map((item) => (
+        <img
+          key={item.id}
+          src={item.imageUrl}
+          alt="flying product"
+          className="fixed z-[9999] w-24 h-24 rounded-2xl object-contain bg-black/90 border border-white/30 shadow-[0_10px_40px_rgba(0,0,0,0.5),0_0_20px_rgba(255,255,255,0.1)] pointer-events-none"
+          style={{
+            left: '-48px',
+            top: '-48px',
+            '--start-x': `${item.startX}px`,
+            '--start-y': `${item.startY}px`,
+            '--end-x': `${item.endX}px`,
+            '--end-y': `${item.endY}px`,
+            animation: 'flyToCart 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards',
+          }}
+        />
+      ))}
+      <Analytics />
     </div>
     </PayPalScriptProvider>
   )

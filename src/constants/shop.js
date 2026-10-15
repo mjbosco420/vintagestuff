@@ -2,6 +2,10 @@ export const PRODUCT_CATEGORIES = ['Hoodies', 'T-Shirts', 'Outerwear', 'Pants']
 
 export const CATEGORIES = ['All', ...PRODUCT_CATEGORIES, 'Others']
 
+export const TSHIRT_SUBCATEGORIES = [
+  { id: 'Homage Tees', label: 'Homage Tees', badge: 'BOOTLEG' },
+]
+
 export const NEW_DROP_DAYS = 3
 
 export const USD_EXCHANGE_RATE = 16000

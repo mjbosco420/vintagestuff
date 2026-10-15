@@ -17,9 +17,10 @@ export default function AboutSection() {
         </div>
 
         <img
-          src="Me.jpg"
+          src="/Me_transparent.png"
           alt="about"
-          className="h-[450px] w-full rounded-[40px] object-cover md:h-[650px]"
+          loading="lazy"
+          className="w-full aspect-square max-w-[580px] mx-auto object-contain"
         />
       </div>
     </section>

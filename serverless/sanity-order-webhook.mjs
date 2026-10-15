@@ -70,7 +70,7 @@ const baseTemplate = ({ title, subtitle, customerName, orderNumber, bodyHtml, fo
         <!-- Footer -->
         <tr><td style="padding:28px 32px;text-align:center;">
           <p style="margin:0 0 6px;font-size:14px;color:#555;">${footerNote}</p>
-          <p style="margin:0;font-size:11px;color:#ccc;letter-spacing:0.1em;text-transform:uppercase;">Vintage Stuff · vintagestuff.vercel.app</p>
+          <p style="margin:0;font-size:11px;color:#ccc;letter-spacing:0.1em;text-transform:uppercase;">Vintage Stuff · <a href="https://mjbosco.com" style="color:#ccc;text-decoration:none;">mjbosco.com</a></p>
         </td></tr>
 
       </table>

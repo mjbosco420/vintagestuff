@@ -51,6 +51,22 @@ export default {
     },
 
     {
+      name: 'isHidden',
+      title: 'Hide Product',
+      type: 'boolean',
+      initialValue: false,
+      description: 'Aktifkan ini untuk menyembunyikan produk dari website (produk otomatis pindah ke folder Hidden Products).',
+    },
+
+    {
+      name: 'isHomage',
+      title: 'Homage / Bootleg Tee',
+      type: 'boolean',
+      initialValue: false,
+      description: 'Aktifkan ini jika produk adalah Homage / Bootleg Tee (akan muncul khusus di sub-menu HOMAGE TEES).',
+    },
+
+    {
       name: 'sizes',
       title: 'Sizes',
       type: 'array',
@@ -70,6 +86,18 @@ export default {
       type: 'number',
       initialValue: 0,
       description: 'Total number of times this product has been viewed.',
+    },
+    {
+      name: 'width',
+      title: 'Lebar Dada (Width in cm)',
+      type: 'number',
+      description: 'Lebar dada pakaian vintage (Pit-to-pit dalam cm). Contoh: 55',
+    },
+    {
+      name: 'length',
+      title: 'Panjang Baju (Length in cm)',
+      type: 'number',
+      description: 'Panjang pakaian vintage dari bahu ke bawah (dalam cm). Contoh: 70',
     },
   ],
 }

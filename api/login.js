@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs'
 import { createClient } from '@sanity/client'
 import { rateLimit } from './_rateLimit.js'
 import { checkCsrf } from './_csrf.js'
+import { generateToken } from './_auth.js'
 
 const sanityToken = (
   process.env.SANITY_SECRET_API_TOKEN ||
@@ -63,12 +64,15 @@ export default async function handler(req, res) {
       return res.status(401).json({ message: 'Email or password is incorrect.' })
     }
 
+    const token = generateToken({ id: customer._id, email: customer.email })
+
     return res.status(200).json({
       success: true,
       user: {
         id: customer._id,
         name: customer.name,
         email: customer.email,
+        token: token,
       },
     })
   } catch (error) {

@@ -90,15 +90,16 @@ export default function ProductSection({
           </>
         )}
 
-        <ProductModal
-          product={selectedProduct}
-          zoomedImage={zoomedImage}
-          onAddToCart={onAddToCart}
-          onClose={onCloseProduct}
-          onLike={onLike}
-          onThumbnailClick={onThumbnailClick}
-        />
       </div>
+
+      <ProductModal
+        product={selectedProduct}
+        zoomedImage={zoomedImage}
+        onAddToCart={onAddToCart}
+        onClose={onCloseProduct}
+        onLike={onLike}
+        onThumbnailClick={onThumbnailClick}
+      />
     </section>
   )
 }

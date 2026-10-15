@@ -1,7 +1,7 @@
 export default function Hero({ categoryFilter, onNewDropClick, onShopNowClick }) {
   return (
     <section className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 pt-28 text-center">
-      <img src="/bg.jpg" alt="hero" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+      <img src="/bg.jpg" alt="hero" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-30" />
       <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/10 to-black/90 pointer-events-none" />
 
       <div className="relative z-10 mx-auto max-w-6xl">

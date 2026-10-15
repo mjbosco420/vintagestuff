@@ -7,12 +7,14 @@
     "dev": "vite --host",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync-slugs": "node scripts/sync-slugs.mjs"
   },
   "dependencies": {
     "@paypal/react-paypal-js": "^10.0.0",
     "@sanity/client": "^7.22.0",
     "@sanity/image-url": "^2.1.1",
+    "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^3.0.3",
     "jsdom": "^29.1.1",
     "nodemailer": "^8.0.10",

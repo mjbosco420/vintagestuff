@@ -1,4 +1,5 @@
 import { createClient } from '@sanity/client'
+import { checkAuth } from './_auth.js'
 
 const sanityProjectId = (process.env.VITE_SANITY_PROJECT_ID || process.env.SANITY_PROJECT_ID || 'j7s2sxwm').trim()
 const sanityDataset = (process.env.VITE_SANITY_DATASET || process.env.SANITY_DATASET || 'production').trim()
@@ -8,11 +9,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ message: 'Method not allowed' })
   }
 
-  const { email } = req.query // Mengambil email dari query parameter
+  const decoded = checkAuth(req, res)
+  if (!decoded) return
 
-  if (!email) {
-    return res.status(400).json({ message: 'Email is required.' })
-  }
+  const email = decoded.email
 
   try {
     const client = createClient({

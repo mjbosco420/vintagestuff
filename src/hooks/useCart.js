@@ -42,7 +42,8 @@ export const useCart = () => {
       ]
     })
 
-    setIsCartOpen(true)
+    // Note: Drawer opening is now handled with a delay after the flying animation in App.jsx
+    // setIsCartOpen(true)
   }
 
   const removeFromCart = (productId) => {

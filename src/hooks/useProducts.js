@@ -24,6 +24,7 @@ export const useProducts = (currentUser) => {
   const [isLoading, setIsLoading] = useState(true)
 
   const userId = currentUser?.id
+  const token = currentUser?.token
 
   useEffect(() => {
     setProducts([])
@@ -111,7 +112,10 @@ export const useProducts = (currentUser) => {
       if (userId) {
         fetch('/api/update-user-wishlist', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          },
           body: JSON.stringify({ userId, productId, action }),
         }).catch((error) =>
           console.error('Failed to sync wishlist to server:', error)
@@ -146,7 +150,10 @@ export const useProducts = (currentUser) => {
       if (userId) {
         fetch('/api/update-user-wishlist', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          },
           body: JSON.stringify({ userId, action: 'clear' }),
         }).catch((error) =>
           console.error('Failed to clear wishlist on server:', error)

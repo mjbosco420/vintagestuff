@@ -1,6 +1,7 @@
 import { createClient } from '@sanity/client'
 import { rateLimit } from './_rateLimit.js'
 import { checkCsrf } from './_csrf.js'
+import { checkAuth } from './_auth.js'
 
 const sanityToken = (process.env.SANITY_SECRET_API_TOKEN || process.env.VITE_SANITY_WRITE_TOKEN || '').trim()
 const sanityProjectId = (process.env.VITE_SANITY_PROJECT_ID || process.env.SANITY_PROJECT_ID || 'j7s2sxwm').trim()
@@ -19,12 +20,12 @@ export default async function handler(req, res) {
     return res.status(429).json({ message: 'Too many requests. Please try again later.' })
   }
 
-  try {
-    const { userId, productId, action } = req.body
+  const decoded = checkAuth(req, res)
+  if (!decoded) return
 
-    if (!userId) {
-      return res.status(401).json({ message: 'Authentication required.' })
-    }
+  try {
+    const { productId, action } = req.body
+    const userId = decoded.id
     if (!productId && action !== 'clear') {
       return res.status(400).json({ message: 'Product ID is required for this action.' })
     }

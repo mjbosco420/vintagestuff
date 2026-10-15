@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+@keyframes flyToCart {
+  0% {
+    transform: translate3d(var(--start-x), var(--start-y), 0) scale(1.4) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--end-x), var(--end-y), 0) scale(0.15) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes cartBounce {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-cart-bounce {
+  animation: cartBounce 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.animate-fly-to-cart {
+  animation: flyToCart 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}

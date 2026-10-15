@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "api/product-page.js": { "includeFiles": "dist/index.html" }
+  },
+  "rewrites": [
+    { "source": "/product/:slug", "destination": "/api/product-page?slug=:slug" },
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" }
+  ]
+}

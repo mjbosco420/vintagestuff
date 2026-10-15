@@ -47,9 +47,9 @@ export default function CartDrawer({
         className="absolute inset-0 h-full w-full cursor-default"
       />
 
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#080808] shadow-2xl">
+      <aside className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-white/10 bg-[#080808] shadow-2xl md:overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#080808] px-6 py-5 md:static">
           <div>
             <p className="text-xs uppercase tracking-[0.35em] text-white/40">Checkout</p>
             <h2 className="mt-1 text-2xl font-black">Your Cart</h2>
@@ -64,9 +64,9 @@ export default function CartDrawer({
         </div>
 
         {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="px-6 py-5 md:flex-1 md:overflow-y-auto">
           {!hasItems ? (
-            <div className="flex h-full items-center justify-center rounded-[24px] border border-white/10 bg-white/5 p-8 text-center text-sm text-white/60">
+            <div className="flex h-full min-h-[40vh] items-center justify-center rounded-[24px] border border-white/10 bg-white/5 p-8 text-center text-sm text-white/60">
               Your cart is empty
             </div>
           ) : (
@@ -159,7 +159,7 @@ export default function CartDrawer({
         </div>
 
         {/* Checkout Footer */}
-        <div className="shrink-0 overflow-y-auto border-t border-white/10 p-6 max-h-[55vh]">
+        <div className="border-t border-white/10 p-6 md:max-h-[55vh] md:shrink-0 md:overflow-y-auto">
           {/* Checkout on Website */}
           <button
             type="button"

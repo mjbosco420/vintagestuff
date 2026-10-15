@@ -4,6 +4,18 @@ export default function Navbar({ cartCount, currentUser, onCartClick, onLogoClic
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const profileRef = useRef(null)
 
+  const [shouldBounce, setShouldBounce] = useState(false)
+  const prevCountRef = useRef(cartCount)
+
+  useEffect(() => {
+    if (cartCount > prevCountRef.current) {
+      setShouldBounce(true)
+      const timer = setTimeout(() => setShouldBounce(false), 400)
+      return () => clearTimeout(timer)
+    }
+    prevCountRef.current = cartCount
+  }, [cartCount])
+
   useEffect(() => {
     function handleClickOutside(event) {
       if (profileRef.current && !profileRef.current.contains(event.target)) {
@@ -71,9 +83,12 @@ export default function Navbar({ cartCount, currentUser, onCartClick, onLogoClic
             </button>
           )}
           <button
+            id="navbar-cart-btn"
             type="button"
             onClick={onCartClick}
-            className="rounded-full bg-white px-3 py-1.5 sm:px-5 sm:py-2 text-[10px] sm:text-sm font-semibold text-black transition hover:opacity-90"
+            className={`rounded-full bg-white px-3 py-1.5 sm:px-5 sm:py-2 text-[10px] sm:text-sm font-semibold text-black transition hover:opacity-90 ${
+              shouldBounce ? 'animate-cart-bounce' : ''
+            }`}
           >
             Cart ({cartCount})
           </button>

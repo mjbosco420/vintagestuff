@@ -38,6 +38,8 @@ export default function ProductCard({ product, onAddToCart, onSelect, onLike }) 
         <img
           src={product.image}
           alt={product.name}
+          loading="lazy"
+          decoding="async"
           className="h-[350px] w-full object-cover transition duration-700 group-hover:scale-105"
         />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-6 py-4">
@@ -60,7 +62,7 @@ export default function ProductCard({ product, onAddToCart, onSelect, onLike }) 
             disabled={isSold}
             onClick={(event) => {
               event.stopPropagation()
-              onAddToCart(product)
+              onAddToCart(product, event)
             }}
             className={`flex-1 rounded-2xl px-4 py-3 text-sm font-semibold transition ${
               isSold
@@ -68,7 +70,7 @@ export default function ProductCard({ product, onAddToCart, onSelect, onLike }) 
                 : 'bg-white text-black hover:opacity-90'
             }`}
           >
-            {isReserved ? 'Reserved' : isSold ? 'Sold Out' : 'Add to cart'}
+            {isReserved ? 'Reserved' : isSold ? 'Sold' : 'Add to cart'}
           </button>
           <button
             type="button"

@@ -31,3 +31,6 @@ dist-ssr
 
 vintagestuff
 .env*
+*.zip
+local-backups/
+scratch/

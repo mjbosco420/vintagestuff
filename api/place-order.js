@@ -2,6 +2,7 @@ import { createClient } from '@sanity/client'
 import nodemailer from 'nodemailer'
 import { rateLimit } from './_rateLimit.js'
 import { checkCsrf } from './_csrf.js'
+import { checkAuth } from './_auth.js'
 
 const sanityToken = (process.env.SANITY_SECRET_API_TOKEN || process.env.VITE_SANITY_WRITE_TOKEN || '').trim()
 const sanityTokenSource = process.env.SANITY_SECRET_API_TOKEN
@@ -36,11 +37,15 @@ export default async function handler(req, res) {
     return res.status(429).json({ message: 'Too many requests. Please try again later.' })
   }
 
-  try {
-    const { id, items, shippingAddress, notes, orderedAt, user, paymentMethod } = req.body
+  const decoded = checkAuth(req, res)
+  if (!decoded) return
 
-    if (!user || !user.id) {
-      return res.status(401).json({ message: 'Authentication required to place an order.' })
+  try {
+    const { id, items, shippingAddress, notes, orderedAt, paymentMethod } = req.body
+    const user = {
+      id: decoded.id,
+      email: decoded.email,
+      name: req.body.user?.name || 'Customer'
     }
     if (!sanityToken) {
       return res.status(500).json({ message: 'SANITY_SECRET_API_TOKEN or VITE_SANITY_WRITE_TOKEN must be configured.' })
@@ -64,8 +69,8 @@ export default async function handler(req, res) {
       auth: { user: emailUser, pass: emailPass },
     })
 
-    if (!items || items.length === 0) {
-      return res.status(400).json({ message: 'Cart is empty' })
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ message: 'Cart must be a non-empty array' })
     }
     if (shippingAddress?.length > 500 || notes?.length > 500) {
       return res.status(400).json({ message: 'Input exceeds maximum length limit' })
@@ -255,7 +260,7 @@ export default async function handler(req, res) {
         <tr><td style="padding:28px 32px;text-align:center;">
           <p style="margin:0 0 6px;font-size:14px;color:#555;">Thank you for shopping with us!</p>
           <p style="margin:0 0 20px;font-size:13px;color:#aaa;">We'll notify you once your order ships.</p>
-          <p style="margin:0;font-size:11px;color:#ccc;letter-spacing:0.1em;text-transform:uppercase;">Vintage Stuff · vintagestuff.vercel.app</p>
+          <p style="margin:0;font-size:11px;color:#ccc;letter-spacing:0.1em;text-transform:uppercase;">Vintage Stuff · <a href="https://mjbosco.com" style="color:#ccc;text-decoration:none;">mjbosco.com</a></p>
         </td></tr>
 
       </table>
@@ -281,28 +286,110 @@ export default async function handler(req, res) {
       }
     }
 
+    const adminEmailHtml = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f5f5f5;padding:32px 16px;">
+    <tr><td align="center">
+      <table cellpadding="0" cellspacing="0" border="0" width="560" style="max-width:560px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;">
+
+        <tr><td style="background:#0a0a0a;padding:32px;text-align:center;">
+          <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:rgba(255,255,255,0.5);">Vintage Stuff · Admin</p>
+          <p style="margin:0;font-size:22px;color:#ffffff;letter-spacing:0.05em;">New Order Received!</p>
+        </td></tr>
+
+        <tr><td style="padding:28px 32px 20px;border-bottom:1px solid #f0f0f0;">
+          <p style="margin:0 0 6px;font-size:13px;color:#888;">Order Notification</p>
+          <p style="margin:0;font-size:15px;color:#111;">A new order has been placed by <strong>${user.name || 'Customer'}</strong>.</p>
+        </td></tr>
+
+        <tr><td style="padding:20px 32px;border-bottom:1px solid #f0f0f0;">
+          <table cellpadding="0" cellspacing="0" border="0" width="100%">
+            <tr>
+              <td>
+                <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#aaa;">Order ID</p>
+                <p style="margin:0;font-size:16px;font-weight:500;color:#111;">${id}</p>
+              </td>
+              <td style="text-align:right;">
+                <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#aaa;">Date</p>
+                <p style="margin:0;font-size:14px;color:#111;">${formattedDateShort}</p>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+
+        <tr><td style="padding:20px 32px;border-bottom:1px solid #f0f0f0;">
+          <p style="margin:0 0 14px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#aaa;">Items ordered</p>
+          <table cellpadding="0" cellspacing="0" border="0" width="100%">
+            ${itemsHtmlCustomer}
+            <tr><td style="padding-top:16px;">
+              <table cellpadding="0" cellspacing="0" border="0" width="100%">
+                <tr>
+                  <td style="font-size:13px;color:#888;">Total paid</td>
+                  <td style="text-align:right;font-size:18px;font-weight:500;color:#111;">${totalFormatted}</td>
+                </tr>
+              </table>
+            </td></tr>
+          </table>
+        </td></tr>
+
+        <tr><td style="padding:20px 32px;border-bottom:1px solid #f0f0f0;">
+          <p style="margin:0 0 14px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#aaa;">Customer & Delivery details</p>
+          <table cellpadding="0" cellspacing="0" border="0" width="100%">
+            <tr>
+              <td width="50%" style="padding-bottom:12px;vertical-align:top;">
+                <p style="margin:0 0 4px;font-size:12px;color:#aaa;">Customer Name</p>
+                <p style="margin:0;font-size:14px;font-weight:500;color:#111;">${user.name || 'Guest'}</p>
+              </td>
+              <td width="50%" style="padding-bottom:12px;vertical-align:top;">
+                <p style="margin:0 0 4px;font-size:12px;color:#aaa;">Customer Email</p>
+                <p style="margin:0;font-size:14px;font-weight:500;color:#111;"><a href="mailto:${user.email || ''}" style="color:#111;text-decoration:none;">${user.email || '-'}</a></p>
+              </td>
+            </tr>
+            <tr>
+              <td width="50%" style="padding-bottom:12px;vertical-align:top;">
+                <p style="margin:0 0 4px;font-size:12px;color:#aaa;">Payment method</p>
+                <p style="margin:0;font-size:14px;color:#111;">${paymentMethod || 'Website'}</p>
+              </td>
+              <td width="50%" style="padding-bottom:12px;vertical-align:top;">
+                <p style="margin:0 0 4px;font-size:12px;color:#aaa;">Status</p>
+                <span style="display:inline-block;background:#e6f4ea;color:#1a7f3c;font-size:12px;padding:2px 10px;border-radius:20px;">Processing</span>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" style="padding-bottom:12px;">
+                <p style="margin:0 0 4px;font-size:12px;color:#aaa;">Shipping address</p>
+                <p style="margin:0;font-size:14px;color:#111;">${shippingAddress || '-'}</p>
+              </td>
+            </tr>
+            ${notes ? `<tr><td colspan="2">
+              <p style="margin:0 0 4px;font-size:12px;color:#aaa;">Notes</p>
+              <p style="margin:0;font-size:14px;color:#111;">${notes}</p>
+            </td></tr>` : ''}
+          </table>
+        </td></tr>
+
+        <tr><td style="padding:28px 32px;text-align:center;">
+          <a href="https://vintage-store.sanity.studio/structure/allOrders" style="display:inline-block;background:#0a0a0a;color:#ffffff;padding:12px 28px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:500;margin-bottom:20px;">View in Sanity Studio</a>
+          <p style="margin:0;font-size:11px;color:#ccc;letter-spacing:0.1em;text-transform:uppercase;">Vintage Stuff · <a href="https://mjbosco.com" style="color:#ccc;text-decoration:none;">mjbosco.com</a></p>
+        </td></tr>
+
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
+    `
+
     // Email notifikasi ke admin
     try {
       await transporter.sendMail({
         from: `"Vintage Stuff" <${emailUser}>`,
         to: adminEmail,
         subject: `🛒 New Order – ${id}`,
-        html: `
-          <h2>New Order Received!</h2>
-          <p>Order <strong>${id}</strong> placed on ${formattedDate}.</p>
-          <h3>Customer Info:</h3>
-          <p><strong>Name:</strong> ${user.name || 'Guest'}<br>
-          <strong>Email:</strong> ${user.email || '-'}<br>
-          <strong>Payment:</strong> ${paymentMethod || 'Website'}</p>
-          <h3>Shipping Address:</h3>
-          <p>${shippingAddress || '-'}</p>
-          ${notes ? `<h3>Notes:</h3><p>${notes}</p>` : ''}
-          <h3>Items:</h3>
-          <ul>${itemsHtmlAdmin}</ul>
-          <p><strong>Total:</strong> ${totalFormatted}</p>
-          <br>
-          <a href="https://vintage-store.sanity.studio/structure/allOrders" style="background:#000;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;">View in Sanity Studio</a>
-        `,
+        html: adminEmailHtml,
       })
     } catch (adminEmailError) {
       console.error('Failed to send admin email (non-fatal):', adminEmailError)

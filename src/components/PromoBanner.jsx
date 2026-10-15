@@ -5,6 +5,7 @@ export default function PromoBanner({ onShopNowClick }) {
         <img
           src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=1800&auto=format&fit=crop"
           alt="banner"
+          loading="lazy"
           className="absolute inset-0 h-full w-full object-cover opacity-30"
         />
 

@@ -46,11 +46,7 @@ export const useAuth = () => {
         return null
       }
 
-      const user = {
-        id: data.customerId,
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-      }
+      const user = data.user
 
       saveCurrentUser(user)
       setCurrentUser(user)
